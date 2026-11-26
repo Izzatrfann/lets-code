@@ -38,7 +38,7 @@
         if (!r.ok) throw new Error('http ' + r.status);
         return r.arrayBuffer();
       }).then(function (buf) { return S.loadProject(buf); }).then(function () {
-        sc = S;
+        sc = S; window.LC_game = S;
         cover.hidden = true;
         S.relayout();
         S.greenFlag();
@@ -78,6 +78,22 @@
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
+
+  // Smooth arrow keys. A computer waits about half a second before it repeats a held key,
+  // so the basket would move once, pause, then move. We repeat the key ourselves while it is held.
+  var held = {}, heldTimers = {};
+  function keyTarget(e) { return e.target === document.body || e.target === document.documentElement || e.target === document; }
+  function stopHold(key) {
+    if (heldTimers[key]) { clearInterval(heldTimers[key]); delete heldTimers[key]; }
+    delete held[key];
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!sc || !codes[e.key] || e.repeat || held[e.key] || !keyTarget(e)) return;
+    held[e.key] = true;
+    heldTimers[e.key] = setInterval(function () { send(e.key, true); }, 33);
+  });
+  document.addEventListener('keyup', function (e) { if (codes[e.key]) stopHold(e.key); });
+  window.addEventListener('blur', function () { Object.keys(held).forEach(stopHold); });
 
   // Other Scratch games: loaded only after a click.
   Array.prototype.forEach.call(document.querySelectorAll('[data-embed]'), function (btn) {
